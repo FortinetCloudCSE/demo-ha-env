@@ -76,7 +76,7 @@ def block_span(text, name):
 
 def setting_re(setting):
     # an active (not commented) line:  setting = "value"
-    return re.compile(r'^(?P<pre>[ \t]*%s[ \t]*=[ \t]*")(?P<val>[^"\n]*)(?P<post>")' % re.escape(setting), re.M)
+    return re.compile(r'^[ \t]*%s[ \t]*=[ \t]*"(?P<val>[^"\n]*)"' % re.escape(setting), re.M)
 
 
 def find_setting(text, unit):
