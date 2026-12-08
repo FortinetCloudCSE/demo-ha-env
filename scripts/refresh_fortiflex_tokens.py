@@ -76,7 +76,7 @@ def block_span(text, name):
 
 def setting_re(setting):
     # an active (not commented) line:  setting = "value"
-    return re.compile(r'^[ \t]*%s[ \t]*=[ \t]*"(?P<val>[^"\n]*)"' % re.escape(setting), re.M)
+    return re.compile(r'^[ \t]*%s[ \t]*=[ \t]*"([^"\n]*)"' % re.escape(setting), re.M)
 
 
 def find_setting(text, unit):
@@ -89,7 +89,7 @@ def find_setting(text, unit):
             return None
         lo, hi = span
     m = setting_re(setting).search(text, lo, hi)
-    return (m.start("val"), m.end("val")) if m else None
+    return (m.start(1), m.end(1)) if m else None
 
 
 def set_token(text, unit, token):
