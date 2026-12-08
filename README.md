@@ -182,7 +182,7 @@ Then ping between spoke instances (east, west, and across the sites), and check 
 - **The per-peer `prefix-list-out` must list `0.0.0.0/0`** as well as the remote prefix, or the default route is filtered
   ("default not sent") and the spokes lose their return path.
 - **HA does not cover GRE.** The Connect peers point at the primary FortiGate's port2 address, so a failover does not move the
-  tunnels. The cluster EIP and IPsec do fail over.
+  tunnels. The cluster EIP and IPsec are designed to fail over.
 - **One IPsec tunnel is shared by both customers.** Each customer has its own VRF and GRE tunnels. An IPsec tunnel per customer and
   policy-based IPsec are not built.
 - **Open security group on port1.** The port1 SG allows all inbound traffic by default (`public_ingress_cidrs`); access is
