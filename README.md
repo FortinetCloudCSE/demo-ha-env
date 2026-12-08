@@ -174,19 +174,17 @@ Then ping between spoke instances (east, west, and across the sites), and check 
 
 ## Status and caveats
 
-- **The Connect (GRE) data path is new and unverified on a unit.** It needs BGP over GRE with multihop, the default route
-  originated by the FortiGate, and a transport attachment with no route table association. Any of these may need adjusting.
-- **Port3 as the combined HA interface follows the FGCP reference** (one ENI for heartbeat, sync and HA management, public
-  subnet, EIP), and port4 (VRF 1, `dedicated-to management`, no EIP) is the layout that registered both sites in FortiManager
-  and FortiAnalyzer before. Not yet verified together: that port3's EIP stays put on failover, and `vrf-select 1` on the
-  FortiAnalyzer setting.
-- **The inter-site GRE tunnels are new and unverified on a unit.** Check `key-inbound`/`key-outbound` are accepted on
-  `gre-tunnel`, the `/32` on the IPsec interface, the 1350 MTU. The per-peer `prefix-list-out` must list `0.0.0.0/0` as well as the remote
-  prefix, or the default route is filtered ("default not sent") and the spokes lose their return path.
+- **Verified on live units:** HA on both sites, BGP over the Connect (GRE) tunnels, the inter-site IPsec and per-customer GRE
+  tunnels, east and west traffic across the sites, isolation between the customers, spoke internet egress and the SSH VIPs.
+- **Not yet verified:** HA failover (including that port3's EIP stays put), `vrf-select 1` on the FortiAnalyzer setting, the log entry
+  from `deny-east-west` with the VRF design, overlapping customer CIDRs and other FortiOS builds.
+- **Not yet applied:** the per-product license types, the boot-time FortiFlex tokens and HA `override enable`.
+- **The per-peer `prefix-list-out` must list `0.0.0.0/0`** as well as the remote prefix, or the default route is filtered
+  ("default not sent") and the spokes lose their return path.
 - **HA does not cover GRE.** The Connect peers point at the primary FortiGate's port2 address, so a failover does not move the
   tunnels. The cluster EIP and IPsec do fail over.
-- **Policy-based IPsec and per-customer VRFs are not built.** A multi-customer variant (a VRF, a GRE tunnel and an IPsec tunnel
-  per customer) has been discussed but is not in this code.
+- **One IPsec tunnel is shared by both customers.** Each customer has its own VRF and GRE tunnels. An IPsec tunnel per customer and
+  policy-based IPsec are not built.
 - **Open security group on port1.** The port1 SG allows all inbound traffic by default (`public_ingress_cidrs`); access is
   controlled by the FortiGate policies. Restrict it before using this anywhere real.
 - **One password for the demo.** The deployed demo uses a single password for every secret to keep it simple (not in this repo).
