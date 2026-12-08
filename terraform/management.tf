@@ -179,6 +179,13 @@ resource "aws_security_group" "fortianalyzer" {
 }
 
 #--- AMIs: matched on the version string inside the AMI name ----------------------------------------
+# Each product has its own license type. payg selects the AWSONDEMAND image and needs nothing else; byol uses the BYOL image
+# with a license file; fortiflex uses the BYOL image with a FortiFlex token
+locals {
+  fortimanager_payg  = var.fortimanager_license_type == "payg"
+  fortianalyzer_payg = var.fortianalyzer_license_type == "payg"
+}
+
 data "aws_ami" "fortimanager" {
   count       = var.enable_fortimanager ? 1 : 0
   most_recent = true
@@ -186,7 +193,7 @@ data "aws_ami" "fortimanager" {
 
   filter {
     name   = "name"
-    values = ["FortiManager*VM64-AWS *(${var.fortimanager_os_version}*) GA*"]
+    values = ["FortiManager*VM64-AWS${local.fortimanager_payg ? "ONDEMAND" : ""} *(${var.fortimanager_os_version}*) GA*"]
   }
   filter {
     name   = "virtualization-type"
@@ -201,7 +208,7 @@ data "aws_ami" "fortianalyzer" {
 
   filter {
     name   = "name"
-    values = ["FortiAnalyzer*VM64-AWS *(${var.fortianalyzer_os_version}*) GA*"]
+    values = ["FortiAnalyzer*VM64-AWS${local.fortianalyzer_payg ? "ONDEMAND" : ""} *(${var.fortianalyzer_os_version}*) GA*"]
   }
   filter {
     name   = "virtualization-type"
@@ -242,9 +249,10 @@ resource "aws_instance" "fortimanager" {
   vpc_security_group_ids = [aws_security_group.fortimanager[0].id]
   key_name               = var.keypair
   user_data = templatefile("${path.module}/config_templates/fmgr-userdata.tftpl", {
-    fmg_license_file   = var.fortimanager_license_file
-    fmg_vm_name        = var.fortimanager_vm_name
-    fmg_admin_password = local.fortimanager_admin_password
+    fmg_license_file    = var.fortimanager_license_type == "byol" ? var.fortimanager_license_file : ""
+    fmg_fortiflex_token = var.fortimanager_license_type == "fortiflex" ? var.fortimanager_fortiflex_token : ""
+    fmg_vm_name         = var.fortimanager_vm_name
+    fmg_admin_password  = local.fortimanager_admin_password
   })
   tags = { Name = "${local.prefix}-fortimanager" }
 }
@@ -259,9 +267,10 @@ resource "aws_instance" "fortianalyzer" {
   vpc_security_group_ids = [aws_security_group.fortianalyzer[0].id]
   key_name               = var.keypair
   user_data = templatefile("${path.module}/config_templates/faz-userdata.tftpl", {
-    faz_license_file   = var.fortianalyzer_license_file
-    faz_vm_name        = var.fortianalyzer_vm_name
-    faz_admin_password = local.fortianalyzer_admin_password
+    faz_license_file    = var.fortianalyzer_license_type == "byol" ? var.fortianalyzer_license_file : ""
+    faz_fortiflex_token = var.fortianalyzer_license_type == "fortiflex" ? var.fortianalyzer_fortiflex_token : ""
+    faz_vm_name         = var.fortianalyzer_vm_name
+    faz_admin_password  = local.fortianalyzer_admin_password
   })
   tags = { Name = "${local.prefix}-fortianalyzer" }
 }

@@ -37,7 +37,7 @@ config system ha
     set session-pickup enable
     set unicast-hb enable
     set unicast-hb-peerip <peer port3 address>
-    set override disable
+    set override enable
     set priority 255            (1 on the secondary)
 end
 ```

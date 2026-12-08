@@ -87,7 +87,7 @@ set interface port3
 set gateway ${port3_gateway}
 next
 end
-set override disable
+set override enable
 set priority ${ha_priority}
 set password ${ha_password}
 set unicast-hb enable
@@ -427,10 +427,6 @@ set interface-select-method specify
 set interface port4
 set vrf-select 1
 end
-%{ endif ~}
-
-%{ if license_type == "fortiflex" && fortiflex_token != "" ~}
-exec vm-license ${fortiflex_token}
 %{ endif ~}
 
 # no "Migrate Config with FortiConverter" dialog at first GUI login (a diagnose setting, not part of the config)

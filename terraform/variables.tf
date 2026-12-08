@@ -116,12 +116,30 @@ variable "fortios_version" {
   default     = "7.4.5"
 }
 variable "license_type" {
-  description = "payg, byol or fortiflex"
+  description = "FortiGate license type: payg, byol or fortiflex"
   type        = string
   default     = "payg"
   validation {
     condition     = contains(["payg", "byol", "fortiflex"], var.license_type)
     error_message = "license_type must be payg, byol or fortiflex."
+  }
+}
+variable "fortimanager_license_type" {
+  description = "FortiManager license type: payg (AWSONDEMAND image, no license input), byol (BYOL image, uses fortimanager_license_file) or fortiflex (BYOL image, uses fortimanager_fortiflex_token)"
+  type        = string
+  default     = "byol"
+  validation {
+    condition     = contains(["payg", "byol", "fortiflex"], var.fortimanager_license_type)
+    error_message = "fortimanager_license_type must be payg, byol or fortiflex."
+  }
+}
+variable "fortianalyzer_license_type" {
+  description = "FortiAnalyzer license type: payg (AWSONDEMAND image, no license input), byol (BYOL image, uses fortianalyzer_license_file) or fortiflex (BYOL image, uses fortianalyzer_fortiflex_token)"
+  type        = string
+  default     = "byol"
+  validation {
+    condition     = contains(["payg", "byol", "fortiflex"], var.fortianalyzer_license_type)
+    error_message = "fortianalyzer_license_type must be payg, byol or fortiflex."
   }
 }
 variable "fortigate_admin_password" {
@@ -182,9 +200,15 @@ variable "fortimanager_host_ip" {
   default     = 14
 }
 variable "fortimanager_license_file" {
-  description = "Path to FortiManager license (empty = PAYG)"
+  description = "Path to a FortiManager .lic file (used when fortimanager_license_type is byol)"
   type        = string
   default     = ""
+}
+variable "fortimanager_fortiflex_token" {
+  description = "FortiFlex token for FortiManager, passed in user-data and applied at boot (used when fortimanager_license_type is fortiflex). Unverified on a unit."
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 variable "fortimanager_vm_name" {
   type    = string
@@ -220,9 +244,15 @@ variable "fortianalyzer_host_ip" {
   default     = 13
 }
 variable "fortianalyzer_license_file" {
-  description = "Path to FortiAnalyzer license (empty = PAYG)"
+  description = "Path to a FortiAnalyzer .lic file (used when fortianalyzer_license_type is byol)"
   type        = string
   default     = ""
+}
+variable "fortianalyzer_fortiflex_token" {
+  description = "FortiFlex token for FortiAnalyzer, passed in user-data and applied at boot (used when fortianalyzer_license_type is fortiflex). Unverified on a unit."
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 variable "fortianalyzer_vm_name" {
   type    = string
@@ -263,32 +293,4 @@ variable "spoke_host_ip" {
 variable "spoke_instance_type" {
   type    = string
   default = "t3.micro"
-}
-
-#--- FortiFlex (read by scripts/apply_fortiflex.py; Terraform itself does not use them) ---------------------
-variable "fortiflex_username" {
-  description = "FortiFlex API username"
-  type        = string
-  default     = ""
-}
-variable "fortiflex_password" {
-  description = "FortiFlex API password"
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-variable "fortigate_sns" {
-  description = "FortiFlex entitlement serial numbers per site: [primary, secondary]"
-  type        = map(list(string))
-  default     = {}
-}
-variable "fortimanager_sn" {
-  description = "FortiFlex entitlement serial number for FortiManager"
-  type        = string
-  default     = ""
-}
-variable "fortianalyzer_sn" {
-  description = "FortiFlex entitlement serial number for FortiAnalyzer"
-  type        = string
-  default     = ""
 }

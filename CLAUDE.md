@@ -22,8 +22,10 @@ isolated end to end by a VRF per customer (east 10, west 20), GRE tunnels and fi
   bootstrap through the management VPC. The management VPC has its own IGW and is not attached to either TGW.
 - FortiManager, FortiAnalyzer and FortiGate AMIs are looked up dynamically by version string matched against
   the AMI name (same approach as `terraform-modules/aws_management_vpc`):
-  - `FortiManager*VM64-AWS *(${fortimanager_os_version}*) GA*`
-  - `FortiAnalyzer*VM64-AWS *(${fortianalyzer_os_version}*) GA*`
+  - `FortiManager*VM64-AWS *(${fortimanager_os_version}*) GA*` (BYOL); with `fortimanager_license_type = "payg"` the name has
+    `AWSONDEMAND` instead of `AWS ` (own switch per product, separate from the FortiGates' `license_type`; byol uses
+    `fortimanager_license_file`, fortiflex uses `fortimanager_fortiflex_token`, payg uses neither)
+  - `FortiAnalyzer*VM64-AWS *(${fortianalyzer_os_version}*) GA*` (BYOL), `...AWSONDEMAND ...` for `fortianalyzer_license_type = "payg"`
   - FortiGate (verified): `FortiGate-VM64-AWS build*(${fortios_version}*)*` for BYOL and
     `FortiGate-VM64-AWSONDEMAND build*(${fortios_version}*)*` for PAYG. Owner `679593333241`.
 

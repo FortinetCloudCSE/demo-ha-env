@@ -19,13 +19,18 @@ locals {
     secondary = var.secondary_license_file
   }
 
+  # FortiFlex: the token goes in the user-data JSON ("license-token"), so FortiOS installs the license and reboots before it runs
+  # the config. exec vm-license inside the config script is refused ("Do not allow to do this operation via script"), and an
+  # unlicensed VM stops accepting firewall policies after the third one.
   primary_userdata = jsonencode(merge(
     { bucket = local.bootstrap_bucket, region = var.aws_region, config = "/primary.conf" },
-    local.byol ? { license = "/primary.lic" } : {}
+    local.byol ? { license = "/primary.lic" } : {},
+    local.fortiflex && var.primary_fortiflex_token != "" ? { "license-token" = var.primary_fortiflex_token } : {}
   ))
   secondary_userdata = jsonencode(merge(
     { bucket = local.bootstrap_bucket, region = var.aws_region, config = "/secondary.conf" },
-    local.byol ? { license = "/secondary.lic" } : {}
+    local.byol ? { license = "/secondary.lic" } : {},
+    local.fortiflex && var.secondary_fortiflex_token != "" ? { "license-token" = var.secondary_fortiflex_token } : {}
   ))
 }
 
