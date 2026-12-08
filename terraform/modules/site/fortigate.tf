@@ -234,7 +234,6 @@ locals {
     ipsec_psk               = var.ipsec_psk
     fortimanager_ip         = var.fortimanager_ip
     fortianalyzer_ip        = var.fortianalyzer_ip
-    license_type            = var.license_type
     extra_config            = var.extra_config
     fgt_asn                 = var.fortigate_bgp_asn
     tgw_asn                 = aws_ec2_transit_gateway.this.amazon_side_asn
@@ -260,33 +259,31 @@ locals {
   }
 
   primary_config = templatefile("${path.module}/templates/fgt-config.tpl", merge(local.userdata_common, {
-    hostname        = "${local.prefix}-fgt-primary"
-    ha_priority     = 255
-    ha_peer_ip      = aws_network_interface.secondary_port3.private_ip
-    port1_ip        = aws_network_interface.primary_port1.private_ip
-    port1_gateway   = cidrhost(local.public_cidrs[0], 1)
-    port2_ip        = aws_network_interface.primary_port2.private_ip
-    port2_gateway   = cidrhost(local.private_cidrs[0], 1)
-    port3_ip        = aws_network_interface.primary_port3.private_ip
-    port4_ip        = aws_network_interface.primary_port4.private_ip
-    port4_gateway   = cidrhost(local.mgmt_subnet_cidrs[0], 1)
-    port3_gateway   = cidrhost(local.ha_cidrs[0], 1)
-    fortiflex_token = var.primary_fortiflex_token
+    hostname      = "${local.prefix}-fgt-primary"
+    ha_priority   = 255
+    ha_peer_ip    = aws_network_interface.secondary_port3.private_ip
+    port1_ip      = aws_network_interface.primary_port1.private_ip
+    port1_gateway = cidrhost(local.public_cidrs[0], 1)
+    port2_ip      = aws_network_interface.primary_port2.private_ip
+    port2_gateway = cidrhost(local.private_cidrs[0], 1)
+    port3_ip      = aws_network_interface.primary_port3.private_ip
+    port4_ip      = aws_network_interface.primary_port4.private_ip
+    port4_gateway = cidrhost(local.mgmt_subnet_cidrs[0], 1)
+    port3_gateway = cidrhost(local.ha_cidrs[0], 1)
   }))
 
   secondary_config = templatefile("${path.module}/templates/fgt-config.tpl", merge(local.userdata_common, {
-    hostname        = "${local.prefix}-fgt-secondary"
-    ha_priority     = 1
-    ha_peer_ip      = aws_network_interface.primary_port3.private_ip
-    port1_ip        = aws_network_interface.secondary_port1.private_ip
-    port1_gateway   = cidrhost(local.public_cidrs[1], 1)
-    port2_ip        = aws_network_interface.secondary_port2.private_ip
-    port2_gateway   = cidrhost(local.private_cidrs[1], 1)
-    port3_ip        = aws_network_interface.secondary_port3.private_ip
-    port4_ip        = aws_network_interface.secondary_port4.private_ip
-    port4_gateway   = cidrhost(local.mgmt_subnet_cidrs[1], 1)
-    port3_gateway   = cidrhost(local.ha_cidrs[1], 1)
-    fortiflex_token = var.secondary_fortiflex_token
+    hostname      = "${local.prefix}-fgt-secondary"
+    ha_priority   = 1
+    ha_peer_ip    = aws_network_interface.primary_port3.private_ip
+    port1_ip      = aws_network_interface.secondary_port1.private_ip
+    port1_gateway = cidrhost(local.public_cidrs[1], 1)
+    port2_ip      = aws_network_interface.secondary_port2.private_ip
+    port2_gateway = cidrhost(local.private_cidrs[1], 1)
+    port3_ip      = aws_network_interface.secondary_port3.private_ip
+    port4_ip      = aws_network_interface.secondary_port4.private_ip
+    port4_gateway = cidrhost(local.mgmt_subnet_cidrs[1], 1)
+    port3_gateway = cidrhost(local.ha_cidrs[1], 1)
   }))
 }
 

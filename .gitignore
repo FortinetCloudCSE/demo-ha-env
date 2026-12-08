@@ -32,3 +32,6 @@ site_b/
 .idea/
 __pycache__/
 *.pyc
+
+# local FortiFlex entitlement serial numbers (scripts/refresh_fortiflex_tokens.py)
+scripts/fortiflex_serials.json

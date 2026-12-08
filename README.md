@@ -8,17 +8,7 @@ This is demo code, not a production reference. See [Status and caveats](#status-
 
 ## What it builds
 
-```
-                       Site A                                              Site B
-   ┌───────────────────────────────────────────┐        ┌───────────────────────────────────────────┐
-   │ east VPC ─┐                               │        │                               ┌─ east VPC │
-   │           ├─ TGW ══GRE══ FortiGate HA pair ═══IPsec═══ FortiGate HA pair ══GRE══ TGW ┤           │
-   │ west VPC ─┘   (Connect)   (inspection VPC)│ internet│  (inspection VPC)   (Connect)   └─ west VPC │
-   └───────────────────────────────────────────┘        └───────────────────────────────────────────┘
-                         │ port4 (multi-VPC ENI, no EIP)               │ port4 (multi-VPC ENI, no EIP)
-                         └───────────────────┐        ┌────────────────┘
-                                     Management VPC: FortiManager + FortiAnalyzer
-```
+![Two FortiGate FGCP HA pairs joined by IPsec, with per-customer GRE tunnels and VRFs, and a shared management VPC](content/demo-design.svg)
 
 - **Two sites, one account and region.** Each site has an inspection VPC with a FortiGate A-P FGCP pair (two AZs),
   a transit gateway, and east and west spoke VPCs attached to that TGW.
@@ -35,8 +25,8 @@ This is demo code, not a production reference. See [Status and caveats](#status-
   site's primary FortiGate (port2). eBGP runs over the GRE tunnel: the FortiGate advertises a default route and the
   remote-site prefixes to the TGW and learns the local spoke prefix. The inspection VPC's regular TGW attachment still exists,
   but only as the Connect transport (AWS requires one); no TGW route table uses it.
-- **Shared management VPC** with its own IGW, not attached to either TGW. FortiManager and FortiAnalyzer are BYOL, looked up
-  by version string. Every FortiGate has a dedicated **port4**, a multi-VPC ENI in the management VPC with **no EIP**, used only
+- **Shared management VPC** with its own IGW, not attached to either TGW. FortiManager and FortiAnalyzer are looked up
+  by version string and license type. Every FortiGate has a dedicated **port4**, a multi-VPC ENI in the management VPC with **no EIP**, used only
   for FortiManager and FortiAnalyzer (VRF 1, `dedicated-to management`, `allowaccess fgfm` only).
 - **HA management on port3.** As in the FGCP reference design, port3 carries the heartbeat, config sync and the HA management
   interface (`ha-mgmt-interface`) on one ENI, in a public subnet with an EIP per unit. The EIP gives each unit (including the
@@ -87,8 +77,10 @@ Port4 has no EIP, so there is nothing on it for HA to move. Port4 allows only `f
 
 ## Using it
 
-Prerequisites: Terraform, an AWS login (`aws sso login`), an existing key pair, and BYOL license files for FortiManager and
-FortiAnalyzer in `terraform/licenses/` (`fmgr_license.lic`, `faz_license.lic`). FortiGates can be PAYG, BYOL or FortiFlex.
+Prerequisites: Terraform, an AWS login (`aws sso login`) and an existing key pair. The FortiGates, FortiManager and FortiAnalyzer each have
+their own license type (`license_type`, `fortimanager_license_type`, `fortianalyzer_license_type`): `payg` needs nothing else, `byol`
+needs a `.lic` file, and `fortiflex` needs a token. For example, FortiManager licensed from `terraform/licenses/fmgr_license.lic`
+(`byol`) while the FortiGates are `payg`.
 
 ```
 cd terraform
@@ -116,18 +108,22 @@ private per-site bucket, read through the instance profile. An S3 gateway endpoi
 
 ### Licensing with FortiFlex
 
-Set `license_type = "fortiflex"` (BYOL image, units boot unlicensed with the full config). After the apply, license the units:
+Set the license type to `fortiflex` and give each unit its token: `primary_fortiflex_token` and `secondary_fortiflex_token` in each
+site block, `fortimanager_fortiflex_token` and `fortianalyzer_fortiflex_token`. The units apply the tokens at first boot from user-data.
+
+Tokens are single use, so a rebuilt unit needs a fresh one. `scripts/refresh_fortiflex_tokens.py` regenerates the tokens and writes
+them into `terraform/terraform.tfvars`. Copy `scripts/fortiflex_serials.json.example` to `scripts/fortiflex_serials.json`
+(git-ignored) and fill in the six entitlement serial numbers. The API credentials come from `FORTIFLEX_USERNAME` and
+`FORTIFLEX_PASSWORD`, or the script asks for them.
 
 ```
-scripts/apply_fortiflex.py              # dry run: shows serials and addresses (uses /etc/ssl/cert.pem if Python has no CA bundle)
-scripts/apply_fortiflex.py --execute    # tokens for all six units; FortiGates are licensed through the REST API
-scripts/apply_fortiflex.py stop --execute   # stop the entitlements after a destroy
+scripts/refresh_fortiflex_tokens.py --dry-run   # show the plan; no API calls, nothing is written
+scripts/refresh_fortiflex_tokens.py             # new tokens for all six units, before terraform apply
+scripts/refresh_fortiflex_tokens.py stop        # stop the entitlements after a destroy
 ```
 
-The FortiFlex username, password and entitlement serial numbers come from `terraform/terraform.tfvars` (`fortiflex_username`,
-`fortiflex_password`, `fortigate_sns`, `fortimanager_sn`, `fortianalyzer_sn`). FortiManager and FortiAnalyzer tokens are
-applied through JSON-RPC (`exec /sys/vm/license`, an unverified path); if FortiManager rejects it, the token is printed
-for `execute vm-license <token>`.
+The token lines must be present and not commented out in `terraform.tfvars`. Run the refresh only when the units are not deployed: a new
+token changes their user-data.
 
 ### Licensing: use PAYG
 
@@ -160,8 +156,6 @@ subnets, as the reference describes. DNS goes to the AWS resolver. Things to wat
 - **FortiManager and FortiAnalyzer licensing.** FortiFlex activation needs outbound internet from FMG and FAZ, and they also have
   public IP switches (`enable_fortimanager_public_ip`, `enable_fortianalyzer_public_ip`). If the customer wants those private
   too, they need a NAT gateway or proxy in the management VPC, or offline license files.
-- **The script.** `scripts/apply_fortiflex.py` reaches FMG and FAZ at their public addresses and the FortiGates at their
-  management EIPs. Without public addresses it has to run from a host with private access to the management VPC.
 
 ### Checking the data path
 

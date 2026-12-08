@@ -52,7 +52,9 @@ site_b = {
 | `enable_fortimanager`, `enable_fortianalyzer` | `true` |
 | `fortimanager_host_ip`, `fortianalyzer_host_ip` | `14`, `13` |
 | `fortimanager_os_version`, `fortianalyzer_os_version` | `7.6.7` |
-| `fortimanager_license_file`, `fortianalyzer_license_file` | path to a `.lic`, or `""` |
+| `fortimanager_license_type`, `fortianalyzer_license_type` | `payg`, `byol` or `fortiflex`; each is independent of the FortiGates' `license_type` (default `byol`) |
+| `fortimanager_license_file`, `fortianalyzer_license_file` | path to a `.lic`, used with `byol` |
+| `fortimanager_fortiflex_token`, `fortianalyzer_fortiflex_token` | FortiFlex token, used with `fortiflex` |
 
 A `terraform_data.management_ip_check` resource fails the plan if any pinned management address collides.
 
