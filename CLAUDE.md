@@ -68,8 +68,7 @@ spokes default route and the inspection-VPC TGW-subnet route to the master ENI a
   IPsec tunnel to the other site is unchanged. Policies use the GRE interfaces (see the isolation section at the end).
 - SSH VIPs egress via `gre-<spoke>` with `nat disable` (the GRE inside addresses are not routable from the spokes), so the spoke SG
   allows SSH from anywhere; the spokes have no IGW and the FortiGate policy gates access.
-- HA: GRE local-gw is per unit and the Connect peer points at the primary only, so failover does not move GRE. Unverified on a unit:
-  BGP over GRE (multihop), default-originate, MTU 1400, the transport attachment needing no route table association.
+- HA: GRE local-gw is per unit and the Connect peer points at the primary only, so failover does not move GRE.
 
 ## Status (end of 2026-10-17)
 
@@ -181,3 +180,12 @@ Final layout after several iterations; the history matters because each earlier 
 - A VPC peering or a TGW attachment from the management VPC to the inspection VPCs were discussed as alternatives (FortiGate
   route 10.99.0.0/24 via port2) and not built.
 - The "sessions are VRF-scoped" VRF finding does not affect VRF 1 here: port4's traffic is local-out / local-in on the FortiGate.
+
+## Untested since PR #9 (merged 2026-12-08)
+
+Never applied: the per-product license types for FortiManager and FortiAnalyzer, FortiGate FortiFlex tokens as `license-token` in
+user-data, `scripts/refresh_fortiflex_tokens.py` against the live API (only dry runs and in-memory replacement), and HA
+`override enable`. The user will test when a customer uses this demo. Checks then:
+1. For FortiFlex, run `scripts/refresh_fortiflex_tokens.py` before `terraform apply`.
+2. Licenses valid on all six units (`get system status`). If FortiFlex stays `Pending`, fall back to `payg`.
+3. `get system ha status`, then stop and start a primary: it should take the primary role back.
